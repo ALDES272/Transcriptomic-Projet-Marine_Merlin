@@ -57,7 +57,7 @@ library(DESeq2)
 # library(readxl)
 library(tidyverse)
 library(ggplot2)
-library(ComplexHeatmap)
+# library(ComplexHeatmap)
 # library(apeglm)
 # library(pheatmap)
 library("RColorBrewer")
@@ -162,7 +162,7 @@ head(res_df_kegg_pw,3)
 #pour sauvegarder donnees:
 write.csv(DOWN_res_kegg_pw,"./Output_R_Aless/KEGG_results/kegg_res_DOWN.csv", row.names = T)
 write.csv(UP_res_kegg_pw,"./Output_R_Aless/KEGG_results/kegg_res_UP.csv", row.names = T)
-write.csv(res_kegg_pw,"./Output_R_Aless/KEGG_results/kegg_res_UP_DOWN.csv", row.names = T)
+write.csv(res_df_kegg_pw,"./Output_R_Aless/KEGG_results/kegg_res_UP_DOWN.csv", row.names = T)
 ```
 
 
@@ -181,18 +181,18 @@ dotplot(UP_res_kegg_pw,showCategory = 10,title='KEGG pathway - Up regulated - Do
 dotplot(DOWN_res_kegg_pw,showCategory = 10,title='KEGG pathway - Down regulated - Dotplot')
 
 
-cnetplot(UP_res_kegg_pw ,title='KEGG pathway - Up regulated - CNETplot')
-cnetplot(DOWN_res_kegg_pw ,title='KEGG pathway - Down regulated - CNETplot')
+cnetplot(UP_res_kegg_pw)+ggtitle('KEGG pathway - Up regulated - CNETplot')
+cnetplot(DOWN_res_kegg_pw)+ggtitle('KEGG pathway - Down regulated - CNETplot')
 
 heatplot(UP_res_kegg_pw)#,title='KEGG pathway - Up regulated - Heatplot')
 heatplot(DOWN_res_kegg_pw)#  ,title='KEGG pathway - Down regulated - Heatplot')
 
 
-treeplot(pairwise_termsim(UP_res_kegg_pw))# ,title='KEGG pathway - Up regulated - Treeplot')
-treeplot(pairwise_termsim(DOWN_res_kegg_pw) )#,title='DOWN_res regulated - Treeplot')
-
-emapplot(pairwise_termsim(UP_res_kegg_pw) )#,title='KEGG pathway - Up regulated - EMAplot')
-emapplot(pairwise_termsim(DOWN_res_kegg_pw))# ,title='DOWN_res regulated - EMAplot')
+# treeplot(pairwise_termsim(UP_res_kegg_pw))# ,title='KEGG pathway - Up regulated - Treeplot')
+# treeplot(pairwise_termsim(DOWN_res_kegg_pw) )#,title='DOWN_res regulated - Treeplot')
+# 
+# emapplot(pairwise_termsim(UP_res_kegg_pw) )#,title='KEGG pathway - Up regulated - EMAplot')
+# emapplot(pairwise_termsim(DOWN_res_kegg_pw))# ,title='DOWN_res regulated - EMAplot')
 
 ```
 
@@ -264,8 +264,8 @@ barplot(DOWN_res_go,showCategory = 20,title=paste('GO - Down regulated - ont:',o
 
 
 
-cnetplot(UP_res_go ,title=paste('GO - Up regulated - ont:',ont_val))
-cnetplot(DOWN_res_go ,title=paste('GO - Down regulated - ont:',ont_val))
+cnetplot(UP_res_go)+ggtitle(paste('GO - Up regulated - ont:',ont_val))
+cnetplot(DOWN_res_go)+ggtitle(paste('GO - Down regulated - ont:',ont_val))
 
 heatplot(UP_res_go,showCategory = 12)# ,title=paste('GO - Up regulated - ont:',ont_val))
 heatplot(DOWN_res_go,showCategory = 20)# ,title=paste('GO - Down regulated - ont:',ont_val))
@@ -297,8 +297,8 @@ barplot(DOWN_res_go,showCategory = 20,title=paste('GO - Down regulated - ont:',o
 
 
 
-cnetplot(UP_res_go ,title=paste('GO - Up regulated - ont:',ont_val))
-cnetplot(DOWN_res_go ,title=paste('GO - Down regulated - ont:',ont_val))
+cnetplot(UP_res_go )+ggtitle(paste('GO - Up regulated - ont:',ont_val))
+cnetplot(DOWN_res_go)+ggtitle(paste('GO - Down regulated - ont:',ont_val))
 
 heatplot(UP_res_go,showCategory = 12)# ,title=paste('GO - Up regulated - ont:',ont_val))
 heatplot(DOWN_res_go,showCategory = 20)# ,title=paste('GO - Down regulated - ont:',ont_val))
@@ -328,8 +328,8 @@ barplot(DOWN_res_go,showCategory = 20,title=paste('GO - Down regulated - ont:',o
 
 
 
-cnetplot(UP_res_go ,title=paste('GO - Up regulated - ont:',ont_val))
-cnetplot(DOWN_res_go ,title=paste('GO - Down regulated - ont:',ont_val))
+cnetplot(UP_res_go )+ggtitle(paste('GO - Up regulated - ont:',ont_val))
+cnetplot(DOWN_res_go )+ggtitle(paste('GO - Down regulated - ont:',ont_val))
 
 heatplot(UP_res_go,showCategory = 12)# ,title=paste('GO - Up regulated - ont:',ont_val))
 heatplot(DOWN_res_go,showCategory = 20)# ,title=paste('GO - Down regulated - ont:',ont_val))
@@ -358,8 +358,8 @@ barplot(DOWN_res_go,showCategory = 20,title=paste('GO - Down regulated - ont:',o
 
 
 
-cnetplot(UP_res_go ,title=paste('GO - Up regulated - ont:',ont_val))
-cnetplot(DOWN_res_go ,title=paste('GO - Down regulated - ont:',ont_val))
+cnetplot(UP_res_go )+ggtitle(paste('GO - Up regulated - ont:',ont_val))
+cnetplot(DOWN_res_go )+ggtitle(paste('GO - Down regulated - ont:',ont_val))
 
 heatplot(UP_res_go,showCategory = 12)# ,title=paste('GO - Up regulated - ont:',ont_val))
 heatplot(DOWN_res_go,showCategory = 20)# ,title=paste('GO - Down regulated - ont:',ont_val))
