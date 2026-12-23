@@ -138,7 +138,7 @@ The KEGG analysis is separated in two parts : first the pathway over-representat
 
 ## KEGG pathway preparation
 
-The KEGG  pathway over-representation analysis results are stored in three files : the down-regulated genes, the up-regulated ones and a combinaison of both. By default, the pAdjustMethod is the Benjamini-Hochberg, adjusted p-value cutoff is set at $5\%$ and the organsime is hsa (homo sapiens). 
+The KEGG  pathway over-representation analysis results are stored in three files : the down-regulated genes, the up-regulated ones and a combinaison of both. By default, the pAdjustMethod is the Benjamini-Hochberg, adjusted p-value cutoff is set at $5\%$ and the organism is hsa (homo sapiens). 
 We also set the background genes with the pre-defineded genes_in_data variable.
 
 
@@ -207,14 +207,15 @@ Following, the GO analysis.
 
 The different GO databases are located in https://bioconductor.org/packages/release/BiocViews.html#___OrgDb. Here we use the 'org.Hs.eg.db', the genome for human. 
  
-GO comprises three orthogonal ontologies : molecular function (MF), biological process (BP), and cellular component (CC). The optin "All" allows to select them all. These four options can be tested in the following. But we shall show the results only for the 'All' orthogonal ontology.
+GO comprises three orthogonal ontologies : molecular function (MF), biological process (BP), and cellular component (CC). The option "All" allows to select them all. These four options can be tested in the following. But we shall show the results only for the 'All' orthogonal ontology.
 
 ```{r ont_val_selection} 
 ont_vals=c('BP','MF','CC','ALL') #select the wanted ont value by changing the number (1 to 4)
 ```
 
 
-Similar to KEGG analysis, the GO analysis shall be performed for up and down-regulated genes. The p-adjusted method is the default one : Benjamini-Hochberg. The p-value cutoff is at $5\%$. And we also set the background genes with the pre-defineded genes_in_data variable.
+<<<<<<< HEAD
+Similar to KEGG analysis, the GO analysis shall be performed for up and down-regulated genes. The p-adjusted method is the default one : Benjamini-Hochberg. The p-value cutoff is at $5\%$. And we also set the background genes with the pre-defined genes_in_data variable.
 ```{r go_prep_func}
 go_func <- function(def_results_list,ont_val){
   DOWN_res_go_func = enrichGO(gene=def_results_list[[1]]$entrez_id,
@@ -225,6 +226,19 @@ go_func <- function(def_results_list,ont_val){
   res_go <- lapply(names(def_results_list) , 
                 function(x) enrichGO(gene=def_results_list[[x]]$entrez_id,
                                      OrgDb     = 'org.Hs.eg.db', ont=ont_val, pvalueCutoff=0.05 ,readable = TRUE,universe = as.character(genes_in_data) ))
+=======
+Similar to KEGG analysis, the GO analysis shall be performed for up and down-regulated genes. The p-adjusted method is the default one : Benjamini-Hochberg. The p-value cutoff is at $5\%$. 
+```{r go_prep_func}
+go_func <- function(def_results_list,ont_val){
+  DOWN_res_go = enrichGO(gene=def_results_list[[1]]$entrez_id,
+                         OrgDb     = 'org.Hs.eg.db',   ont=ont_val,pvalueCutoff=0.05 )
+  UP_res_go = enrichGO(gene=def_results_list[[2]]$entrez_id,
+                       OrgDb     = 'org.Hs.eg.db',   ont=ont_val, pvalueCutoff=0.05 )
+  
+  res_go <- lapply(names(def_results_list) , 
+                function(x) enrichGO(gene=def_results_list[[x]]$entrez_id,
+                                     OrgDb     = 'org.Hs.eg.db', pvalueCutoff=0.05 ))
+>>>>>>> 9c7af9e9a880af852114c5a1c941d10bbbeb7760
   
   names(res_go) <- names(def_results_list)
   
@@ -233,12 +247,21 @@ go_func <- function(def_results_list,ont_val){
   
   head(res_df_go) 
 #pour sauvegarder donnees:
+<<<<<<< HEAD
  write.csv(DOWN_res_go_func,paste0("./Output_R_Aless/GO_results/DOWN_res_go_",ont_val,"_unique.csv"), row.names = T)
  write.csv(UP_res_go_func,paste0("./Output_R_Aless/GO_results/UP_res_go_",ont_val,"_unique.csv"), row.names = T)
 # 
  write.csv(res_df_go,paste0("./Output_R_Aless/GO_results/UP_Down_res_go_",ont_val,"_unique.csv"), row.names = T)
  
 return (list(UP_res_go_func,DOWN_res_go_func))}
+=======
+ write.csv(DOWN_res_go,paste0("./Output_R_Aless/GO_results/DOWN_res_go_",ont_val,"_unique.csv"), row.names = T)
+ write.csv(UP_res_go,paste0("./Output_R_Aless/GO_results/UP_res_go_",ont_val,"_unique.csv"), row.names = T)
+# 
+ write.csv(res_df_go,paste0("./Output_R_Aless/GO_results/UP_Down_res_go_",ont_val,"_unique.csv"), row.names = T)
+ 
+return (list(UP_res_go,DOWN_res_go))}
+>>>>>>> 9c7af9e9a880af852114c5a1c941d10bbbeb7760
 ```
 
 ## GO Analysis
@@ -252,6 +275,7 @@ ont_val=ont_vals[1]
 go_func_res<- go_func(def_results_list,ont_val)
 UP_res_go  =go_func_res[[1]]
 DOWN_res_go  =go_func_res[[2]]
+<<<<<<< HEAD
 
 
 dotplot(UP_res_go,showCategory = 20,title=paste('GO - Up regulated - ont:',ont_val))
@@ -289,6 +313,8 @@ print(paste("We run enrichGO with the following ont : ",ont_val))
 go_func_res<- go_func(def_results_list,ont_val)
 UP_res_go  =go_func_res[[1]]
 DOWN_res_go  =go_func_res[[2]]
+=======
+>>>>>>> 9c7af9e9a880af852114c5a1c941d10bbbeb7760
 dotplot(UP_res_go,showCategory = 20,title=paste('GO - Up regulated - ont:',ont_val))
 dotplot(DOWN_res_go,showCategory = 20,title=paste('GO - Down regulated - ont:',ont_val)) 
 
@@ -304,11 +330,111 @@ heatplot(UP_res_go,showCategory = 12)# ,title=paste('GO - Up regulated - ont:',o
 heatplot(DOWN_res_go,showCategory = 20)# ,title=paste('GO - Down regulated - ont:',ont_val))
 
 
+<<<<<<< HEAD
 treeplot(pairwise_termsim(UP_res_go),showCategory = 20)# ,title='paste(GO - Up regulated - ont:',ont_val))
 treeplot(pairwise_termsim(DOWN_res_go),showCategory = 20)# ,title=paste('GO - DOWN_res regulated - ont:',ont_val))
 
 emapplot(pairwise_termsim(UP_res_go),showCategory = 20)# ,title=paste('GO - Up regulated - ont:',ont_val))
 emapplot(pairwise_termsim(DOWN_res_go),showCategory = 20)# ,title=paste('GO - DOWN_res regulated - ont:',ont_val))
+=======
+treeplot(pairwise_termsim(UP_res_go))# ,title='paste(GO - Up regulated - ont:',ont_val))
+treeplot(pairwise_termsim(DOWN_res_go))# ,title=paste('GO - DOWN_res regulated - ont:',ont_val))
+
+emapplot(pairwise_termsim(UP_res_go))# ,title=paste('GO - Up regulated - ont:',ont_val))
+emapplot(pairwise_termsim(DOWN_res_go))# ,title=paste('GO - DOWN_res regulated - ont:',ont_val))
+
+```
+
+### GO - Molecular Function
+
+```{r go_ont_2}
+
+ont_val=ont_vals[2]
+go_func_res<- go_func(def_results_list,ont_val)
+UP_res_go  =go_func_res[[1]]
+DOWN_res_go  =go_func_res[[2]]
+dotplot(UP_res_go,showCategory = 20,title=paste('GO - Up regulated - ont:',ont_val))
+dotplot(DOWN_res_go,showCategory = 20,title=paste('GO - Down regulated - ont:',ont_val)) 
+
+barplot(UP_res_go,showCategory = 20,title=paste('GO - Up regulated - ont:',ont_val))
+barplot(DOWN_res_go,showCategory = 20,title=paste('GO - Down regulated - ont:',ont_val))
+
+
+
+cnetplot(UP_res_go ,title=paste('GO - Up regulated - ont:',ont_val))
+cnetplot(DOWN_res_go ,title=paste('GO - Down regulated - ont:',ont_val))
+
+heatplot(UP_res_go,showCategory = 12)# ,title=paste('GO - Up regulated - ont:',ont_val))
+heatplot(DOWN_res_go,showCategory = 20)# ,title=paste('GO - Down regulated - ont:',ont_val))
+
+
+treeplot(pairwise_termsim(UP_res_go))# ,title='paste(GO - Up regulated - ont:',ont_val))
+treeplot(pairwise_termsim(DOWN_res_go))# ,title=paste('GO - DOWN_res regulated - ont:',ont_val))
+
+emapplot(pairwise_termsim(UP_res_go))# ,title=paste('GO - Up regulated - ont:',ont_val))
+emapplot(pairwise_termsim(DOWN_res_go))# ,title=paste('GO - DOWN_res regulated - ont:',ont_val))
+
+```
+
+### GO - Cellular Component
+
+```{r go_ont_3}
+
+ont_val=ont_vals[3]
+go_func_res<- go_func(def_results_list,ont_val)
+UP_res_go  =go_func_res[[1]]
+DOWN_res_go  =go_func_res[[2]]
+dotplot(UP_res_go,showCategory = 20,title=paste('GO - Up regulated - ont:',ont_val))
+dotplot(DOWN_res_go,showCategory = 20,title=paste('GO - Down regulated - ont:',ont_val)) 
+
+barplot(UP_res_go,showCategory = 20,title=paste('GO - Up regulated - ont:',ont_val))
+barplot(DOWN_res_go,showCategory = 20,title=paste('GO - Down regulated - ont:',ont_val))
+
+
+
+cnetplot(UP_res_go ,title=paste('GO - Up regulated - ont:',ont_val))
+cnetplot(DOWN_res_go ,title=paste('GO - Down regulated - ont:',ont_val))
+
+heatplot(UP_res_go,showCategory = 12)# ,title=paste('GO - Up regulated - ont:',ont_val))
+heatplot(DOWN_res_go,showCategory = 20)# ,title=paste('GO - Down regulated - ont:',ont_val))
+
+
+treeplot(pairwise_termsim(UP_res_go))# ,title='paste(GO - Up regulated - ont:',ont_val))
+treeplot(pairwise_termsim(DOWN_res_go))# ,title=paste('GO - DOWN_res regulated - ont:',ont_val))
+
+emapplot(pairwise_termsim(UP_res_go))# ,title=paste('GO - Up regulated - ont:',ont_val))
+emapplot(pairwise_termsim(DOWN_res_go))# ,title=paste('GO - DOWN_res regulated - ont:',ont_val))
+
+```
+
+### GO - All
+
+```{r go_ont_4}
+ont_val=ont_vals[4]
+go_func_res<- go_func(def_results_list,ont_val)
+UP_res_go  =go_func_res[[1]]
+DOWN_res_go  =go_func_res[[2]]
+dotplot(UP_res_go,showCategory = 20,title=paste('GO - Up regulated - ont:',ont_val))
+dotplot(DOWN_res_go,showCategory = 20,title=paste('GO - Down regulated - ont:',ont_val)) 
+
+barplot(UP_res_go,showCategory = 20,title=paste('GO - Up regulated - ont:',ont_val))
+barplot(DOWN_res_go,showCategory = 20,title=paste('GO - Down regulated - ont:',ont_val))
+
+
+
+cnetplot(UP_res_go ,title=paste('GO - Up regulated - ont:',ont_val))
+cnetplot(DOWN_res_go ,title=paste('GO - Down regulated - ont:',ont_val))
+
+heatplot(UP_res_go,showCategory = 12)# ,title=paste('GO - Up regulated - ont:',ont_val))
+heatplot(DOWN_res_go,showCategory = 20)# ,title=paste('GO - Down regulated - ont:',ont_val))
+
+
+treeplot(pairwise_termsim(UP_res_go))# ,title='paste(GO - Up regulated - ont:',ont_val))
+treeplot(pairwise_termsim(DOWN_res_go))# ,title=paste('GO - DOWN_res regulated - ont:',ont_val))
+
+emapplot(pairwise_termsim(UP_res_go))# ,title=paste('GO - Up regulated - ont:',ont_val))
+emapplot(pairwise_termsim(DOWN_res_go))# ,title=paste('GO - DOWN_res regulated - ont:',ont_val))
+>>>>>>> 9c7af9e9a880af852114c5a1c941d10bbbeb7760
 
 ```
 

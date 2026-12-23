@@ -1,0 +1,427 @@
+---
+title: "Pathway Analysis filtered data"
+author: "Alessandro Desy"
+date: "`r Sys.Date()`"
+output:
+   html_document:
+    toc: true
+    toc_depth: 3
+    theme: united
+    number_section : no
+    toc_float:
+      collapsed: no
+      smooth_scroll : yes
+bibliography: ../Bibliography/biblio.bib  
+csl: ../Bibliography/apa.csl 
+editor_options: 
+  markdown: 
+    wrap: sentence
+---
+
+```{r setup, include=FALSE}
+#the following line is to be changed based on your setup
+your_folder="H:/DRT/PHYSIQUE ET GÉNIE BIOMÉDICAL/10.UTILISATEURS/Alessandro/Etudiants/Bioinformatique_Marine"
+knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_knit$set(root.dir = your_folder) 
+ 
+```
+
+
+# Introduction
+
+This document describes the steps leading to the Pathway enrichment analysis in the work of M. Merlin et al. Raw data obtained from the Pathway_Analysis.Rmd was cleaned and selected before being analysed in the following document.
+
+# Setup
+
+We download the different libraries of use and set up the environment.
+```{r packages_import, echo= T, results = 'hide', message=FALSE, warning=FALSE}
+library(clusterProfiler) #https://bioconductor.org/packages/release/bioc/html/clusterProfiler.html
+# library(readr)
+library(dplyr)
+# library(here)
+library(DESeq2)#https://bioconductor.org/packages/release/bioc/html/DESeq2.html
+# library(readxl)
+library(tidyverse)
+library(ggplot2)
+# library(ComplexHeatmap)
+# library(apeglm)
+# library(pheatmap)
+library("RColorBrewer")
+library(enrichplot)
+library(ggupset)
+library(DOSE)
+library(BiocManager)
+library(fgsea)
+```
+
+
+We first import the differentially expressed genes file : dds_res_unique.csv that was generated in the DESeq_Analysis.Rmd.
+
+```{r dds_import}
+dds_res <- read.csv("./Output_R_Aless/dds_res_unique.csv")
+head(dds_res)
+```
+
+
+In this dds_res file we can have some duplicate genes, identified with a "." followed by a number at the end of their "X" value (first column of the file). So we create a symbol column that can have several time the same exact gene name.
+
+```{r dds_symbol_addition}
+dds_res <- dds_res%>%mutate(symbol=gsub("\\.[0-9]$","",X))
+head(dds_res)
+print(paste("Out of the", nrow(dds_res), "total genes,",length(unique(dds_res$symbol)),"are non duplicates (",round(100*length(unique(dds_res$symbol))/nrow(dds_res),1),"%)."))
+```
+
+
+To later run KEGG Enrichment analysis, we need to specify the genes by their entrez_id (run "?enrichKEGG"), which is not currently present in our file. So from raw data, we add the entrez_id
+
+```{r dds_entrez_id_addition}
+raw_counts_kegg <- read.csv("./Data/full_raw_counts.csv") %>% dplyr::select (-c('CCt8','CTTT8'))
+symbo_ezid <- raw_counts_kegg%>%dplyr::select(c('symbol','entrez_id'))%>%unique()
+
+dds_res <- left_join(x=dds_res,y=symbo_ezid,by="symbol")
+head(dds_res)
+```
+
+Before filtering the differentially expressed genes, we first select all of the genes of interest in our file that will be used as background genes in the KEGG and GO analysis.
+
+```{r background_genes}
+genes_in_data <- unique(dds_res$entrez_id)
+```
+
+
+## Differentially expressed genes
+
+Now we can filter our dds file to only keep differentially expressed genes. When a gene has a log2fold change positive and an adjusted p-value $<0.05$, it is defined as up-regulated. When its log2fold change is negative, and adjusted p-value is $<0.05$, it is down-regulated.
+
+```{r diff_express_creation}
+dds_res <- dds_res%>%mutate(diffexpressed=case_when(
+  log2FoldChange >0 &padj < 0.05 ~ 'UP',
+  log2FoldChange <0 & padj < 0.05 ~ 'DOWN',
+  padj > 0.05 ~ 'NO',
+  is.na(padj) ~ NA
+))
+initnrow <- nrow(dds_res) 
+
+dds_res <- dds_res%>%filter(diffexpressed %in% c('UP','DOWN'))
+print(paste('When keeping only differentially expressed genes we go from',
+            initnrow,'down to',nrow(dds_res),' genes (',round(100*nrow(dds_res)/initnrow,2),'%)'))
+```
+ 
+```{r post_diff_expressed_duplicates}
+print(paste("Out of the", nrow(dds_res), "differentially expressed genes,",length(unique(dds_res$symbol)),"are non duplicates (",round(100*length(unique(dds_res$symbol))/nrow(dds_res),1),"%)."))
+```
+We create a list containing two data frames : the up-regulated and the down-regulated. ClusterProfiler will be run separately on each of these subsets.
+
+```{r up_down_list_creation}
+def_results_list <- split(dds_res,dds_res$diffexpressed)
+```
+
+
+We are now ready for the KEGG enrichment analysis. These are done using the clusterprofiler package [@xu2024using]
+
+# KEGG
+
+The KEGG analysis is separated in two parts : first the pathway over-representation preparation and secondly, the plot analysis
+
+## KEGG pathway preparation
+
+The KEGG  pathway over-representation analysis results are stored in three files : the down-regulated genes, the up-regulated ones and a combinaison of both. By default, the pAdjustMethod is the Benjamini-Hochberg, adjusted p-value cutoff is set at $5\%$ and the organism is hsa (homo sapiens). 
+We also set the background genes with the pre-defineded genes_in_data variable.
+
+
+ 
+```{r kegg_pathway_prep}
+
+DOWN_res_kegg_pw = enrichKEGG(gene=def_results_list[[1]]$entrez_id,
+                      organism     = 'hsa', pvalueCutoff=0.05,universe = as.character(genes_in_data) )
+UP_res_kegg_pw = enrichKEGG(gene=def_results_list[[2]]$entrez_id,
+                      organism     = 'hsa', pvalueCutoff=0.05,universe = as.character(genes_in_data) )
+
+res_kegg_pw <- lapply(names(def_results_list) , 
+              function(x) enrichKEGG(gene=def_results_list[[x]]$entrez_id,
+                                organism     = 'hsa', pvalueCutoff=0.05,universe = as.character(genes_in_data) ))
+names(res_kegg_pw) <- names(def_results_list)
+
+res_df_kegg_pw <- rbind(res_kegg_pw[[1]]@result%>%mutate(UP_DOWN=names(res_kegg_pw)[1]),res_kegg_pw[[2]]@result%>%mutate(UP_DOWN=names(res_kegg_pw)[2]))
+
+head(res_df_kegg_pw,3)
+
+#pour sauvegarder donnees:
+# write.csv(DOWN_res_kegg_pw,"./Output_R_Aless/KEGG_results/kegg_res_DOWN.csv", row.names = T)
+# write.csv(UP_res_kegg_pw,"./Output_R_Aless/KEGG_results/kegg_res_UP.csv", row.names = T)
+# write.csv(res_kegg_pw,"./Output_R_Aless/KEGG_results/kegg_res_UP_DOWN.csv", row.names = T)
+```
+
+
+## KEGG pathway analysis
+
+We replace the above, raw, generaed KEGG results with the cleaned one : only significant pathways were kept.
+
+
+```{r import_cleaned_kegg}
+
+kegg_data <- read.csv("./Data_Clean_20261216/cleaned_KEGG_data.csv",sep=";")
+
+
+```
+
+```{r kegg_pathway_plots} 
+
+# #change results with the pre-selected cleaned values
+UP_res_kegg_pw@result <- kegg_data|>filter(UP_DOWN=='UP')|>dplyr::select(!c(X,UP_DOWN))
+DOWN_res_kegg_pw@result <- kegg_data|>filter(UP_DOWN=='DOWN')|>dplyr::select(!c(X,UP_DOWN))
+   
+ 
+dotplot(UP_res_kegg_pw,x='FoldEnrichment',color='p.adjust' ,title='KEGG pathway - Up regulated')
+dotplot(DOWN_res_kegg_pw,x='FoldEnrichment',color='p.adjust' ,title='KEGG pathway - DOWN regulated') 
+```
+
+
+
+Following, the GO analysis.
+
+
+# GO Enrichment analysis
+
+ 
+## GO Enrichment preparation
+
+The different GO databases are located in https://bioconductor.org/packages/release/BiocViews.html#___OrgDb. Here we use the 'org.Hs.eg.db', the genome for human. 
+ 
+GO comprises three orthogonal ontologies : molecular function (MF), biological process (BP), and cellular component (CC). The option "All" allows to select them all. These four options can be tested in the following. But we shall show the results only for the 'All' orthogonal ontology.
+
+
+```{r import_cleaned_go}
+
+go_data <- read.csv("./Data_Clean_20261216/cleaned_GO_data.csv",sep=";")
+```
+
+
+```{r ont_val_selection} 
+ont_vals=c('BP','MF','CC','ALL') #select the wanted ont value by changing the number (1 to 4)
+```
+
+
+Similar to KEGG analysis, the GO analysis shall be performed for up and down-regulated genes. The p-adjusted method is the default one : Benjamini-Hochberg. The p-value cutoff is at $5\%$. And we also set the background genes with the pre-defined genes_in_data variable.
+```{r go_prep_func}
+go_func <- function(def_results_list,ont_val){
+  DOWN_res_go_func = enrichGO(gene=def_results_list[[1]]$entrez_id,
+                         OrgDb     = 'org.Hs.eg.db',   ont=ont_val,pvalueCutoff=0.05,readable = TRUE ,universe = as.character(genes_in_data))
+  UP_res_go_func = enrichGO(gene=def_results_list[[2]]$entrez_id,
+                       OrgDb     = 'org.Hs.eg.db',   ont=ont_val, pvalueCutoff=0.05,readable = TRUE , universe = as.character(genes_in_data)  )
+  
+  res_go <- lapply(names(def_results_list) , 
+                function(x) enrichGO(gene=def_results_list[[x]]$entrez_id,
+                                     OrgDb     = 'org.Hs.eg.db', ont=ont_val, pvalueCutoff=0.05 ,readable = TRUE,universe = as.character(genes_in_data) ))
+  
+  names(res_go) <- names(def_results_list)
+  
+  
+  res_df_go <- rbind(res_go[[1]]@result%>%mutate(UP_DOWN=names(res_go)[1]),res_go[[2]]@result%>%mutate(UP_DOWN=names(res_go)[2]))
+  
+  head(res_df_go) 
+#pour sauvegarder donnees:
+#  write.csv(DOWN_res_go_func,paste0("./Output_R_Aless/GO_results/DOWN_res_go_",ont_val,"_unique.csv"), row.names = T)
+#  write.csv(UP_res_go_func,paste0("./Output_R_Aless/GO_results/UP_res_go_",ont_val,"_unique.csv"), row.names = T)
+# # 
+#  write.csv(res_df_go,paste0("./Output_R_Aless/GO_results/UP_Down_res_go_",ont_val,"_unique.csv"), row.names = T)
+ 
+return (list(UP_res_go_func,DOWN_res_go_func))}
+```
+
+
+## GO Analysis
+
+The following results are shown for each ontology value.
+
+ 
+
+We replace the raw generated GO results with the cleaned one : uninformative pathways were manually removed to only keep the interesting ones.
+
+
+
+### GO - Biological Process
+
+```{r go_ont_1}
+
+ont_val=ont_vals[1] #BP 
+go_func_res<- go_func(def_results_list,ont_val)
+UP_res_go  =go_func_res[[1]]
+DOWN_res_go  =go_func_res[[2]]
+
+#change results with the pre-selected cleaned values
+UP_res_go@result <- go_data|>filter(ONTOLOGY==ont_val,UP_DOWN=='UP')|>dplyr::select(!c(X,ONTOLOGY,UP_DOWN))
+DOWN_res_go@result <- go_data|>filter(ONTOLOGY==ont_val,UP_DOWN=='DOWN')|>dplyr::select(!c(X,ONTOLOGY,UP_DOWN))
+ 
+
+
+dotplot(UP_res_go,x='FoldEnrichment',color='p.adjust' ,title=paste('GO - Up regulated - ont:',ont_val))
+dotplot(DOWN_res_go,x='FoldEnrichment',color='p.adjust' ,title=paste('GO - Down regulated - ont:',ont_val))
+```
+
+ 
+ 
+
+### GO - Molecular Function
+
+```{r go_ont_2}
+
+ont_val=ont_vals[2]
+go_func_res<- go_func(def_results_list,ont_val)
+UP_res_go  =go_func_res[[1]]
+DOWN_res_go  =go_func_res[[2]]
+
+#change results with the pre-selected cleaned values
+UP_res_go@result <- go_data|>filter(ONTOLOGY==ont_val,UP_DOWN=='UP')|>dplyr::select(!c(X,ONTOLOGY,UP_DOWN))
+DOWN_res_go@result <- go_data|>filter(ONTOLOGY==ont_val,UP_DOWN=='DOWN')|>dplyr::select(!c(X,ONTOLOGY,UP_DOWN))
+ 
+
+
+dotplot(UP_res_go,x='FoldEnrichment',color='p.adjust' ,title=paste('GO - Up regulated - ont:',ont_val))
+dotplot(DOWN_res_go,x='FoldEnrichment',color='p.adjust' ,title=paste('GO - Down regulated - ont:',ont_val))
+
+```
+
+### GO - Cellular Component
+
+```{r go_ont_3}
+
+ont_val=ont_vals[3]
+go_func_res<- go_func(def_results_list,ont_val)
+UP_res_go  =go_func_res[[1]]
+DOWN_res_go  =go_func_res[[2]]
+
+#change results with the pre-selected cleaned values
+UP_res_go@result <- go_data|>filter(ONTOLOGY==ont_val,UP_DOWN=='UP')|>dplyr::select(!c(X,ONTOLOGY,UP_DOWN))
+DOWN_res_go@result <- go_data|>filter(ONTOLOGY==ont_val,UP_DOWN=='DOWN')|>dplyr::select(!c(X,ONTOLOGY,UP_DOWN))
+ 
+
+
+dotplot(UP_res_go,x='FoldEnrichment',color='p.adjust' ,title=paste('GO - Up regulated - ont:',ont_val))
+dotplot(DOWN_res_go,x='FoldEnrichment',color='p.adjust' ,title=paste('GO - Down regulated - ont:',ont_val))
+
+```
+
+### GO - All
+
+```{r go_ont_4}
+ont_val=ont_vals[4]
+go_func_res<- go_func(def_results_list,ont_val)
+UP_res_go  =go_func_res[[1]]
+DOWN_res_go  =go_func_res[[2]]
+
+# #change results with the pre-selected cleaned values
+UP_res_go@result <- go_data|>filter(UP_DOWN=='UP')|>dplyr::select(!c(X,UP_DOWN))
+DOWN_res_go@result <- go_data|>filter(UP_DOWN=='DOWN')|>dplyr::select(!c(X,UP_DOWN))
+#  
+ 
+dotplot(UP_res_go,x='FoldEnrichment',color='p.adjust',font.size=5,
+  split = "ONTOLOGY",title=paste('GO - UP regulated - ont:',ont_val)) +
+  facet_grid(ONTOLOGY ~ ., scales = "free_y", space = "free_y")
+
+dotplot(DOWN_res_go,x='FoldEnrichment',color='p.adjust',font.size=5,
+  split = "ONTOLOGY",title=paste('GO - DOWN regulated - ont:',ont_val)) +
+  facet_grid(ONTOLOGY ~ ., scales = "free_y", space = "free_y") 
+
+```
+
+
+## GSEA
+
+In this section we perform the GSEA (Gene Set Enrichment Analysis) [@subramanian2005gene]. 
+
+### Creation of ranks
+
+
+```{r gsea_rank_creation}
+#https://bioinformatics-core-shared-training.github.io/cruk-summer-school-2018/RNASeq2018/html/06_Gene_set_testing.nb.html
+
+gseaDat <- filter(dds_res, !is.na(entrez_id))
+ranks <- gseaDat$log2FoldChange
+names(ranks) <- gseaDat$entrez_id
+head(ranks)
+barplot(sort(ranks, decreasing = T))
+
+# we want the log2 fold change
+original_gene_list <- dds_res$log2FoldChange
+
+# name the vector
+names(original_gene_list) <- dds_res$entrez_id
+
+# omit any NA values
+gene_list <- na.omit(original_gene_list)
+
+# sort the list in decreasing order (required for clusterProfiler)
+gene_list = sort(gene_list, decreasing = TRUE)
+
+
+barplot(gene_list)
+
+```
+
+
+
+
+### GO GSEA analysis
+ 
+ 
+
+```{r gse_go_prep}
+gse_go <- gseGO(geneList = gene_list,
+             ont = "ALL",
+             keyType = "ENTREZID" ,
+             nPerm = 10000,
+             minGSSize = 3,
+             maxGSSize = 800,
+             pvalueCutoff = 0.05,
+             verbose = TRUE,
+             OrgDb = "org.Hs.eg.db",
+             pAdjustMethod = "none")
+
+#pour sauvegarder donnees:
+ write.csv(gse_go@result,paste0(your_folder,"./Output_R_Aless/gse_go_res.csv"), row.names = T)
+```
+
+ 
+
+ 
+
+
+
+```{r gse_go_plot , fig.width=12, fig.height=10}
+dotplot(gse_go, showCategory = 20, split = ".sign",font.size=7.2) + facet_grid(. ~ .sign)
+```
+ 
+
+ 
+### KEGG GSEA anaysis
+
+```{r kegg_go_prep}
+gse_kegg <- gseKEGG(geneList = gene_list, 
+               organism="hsa",
+             keyType = "kegg" ,
+             nPerm = 10000,
+             minGSSize = 3,
+             maxGSSize = 800,
+             pvalueCutoff = 0.05,
+             verbose = TRUE,
+             pAdjustMethod = "none")
+
+#pour sauvegarder donnees:
+ write.csv(gse_kegg@result,paste0(your_folder,"./Output_R_Aless/gse_kegg_res.csv"), row.names = T) 
+```
+
+ 
+
+ 
+
+
+
+```{r kegg_go_plot , fig.width=12, fig.height=10}
+dotplot(gse_kegg, showCategory = 20, split = ".sign",font.size=7.2) + facet_grid(. ~ .sign)
+```
+
+
+
+
+# References

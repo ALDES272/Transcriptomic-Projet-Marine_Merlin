@@ -163,7 +163,7 @@ And here are the results obtained in the shrunk effect size (LFC) results :
 summary(resLFC)
 ```
 
-As we can see, in this case it basically give the same results. But now we plot their respective MA-plot that shows the log fold change Vs the mean of normalized counts (https://bioconductor.org/packages/release/bioc/vignettes/DESeq2/inst/doc/DESeq2.html#exploring-and-exporting-results).
+As we can see, in this case it roughly gives the same results. But now we plot their respective MA-plot that shows the log fold change versus the mean of normalized counts (https://bioconductor.org/packages/release/bioc/vignettes/DESeq2/inst/doc/DESeq2.html#exploring-and-exporting-results).
 
 ```{r plot_ma_res}
 plotMA(res, ylim=c(-2,2), main="MA-plot of res")
@@ -188,12 +188,26 @@ volcanofunc <- function(ds_res,subtt){
               round(100*nb_up/nrow(ds_res),2),'%'))
   print(paste('In the',subtt, 'result file, there are', nb_dw, 'genes Down,',
               round(100*nb_dw/nrow(ds_res),2),'%'))
+<<<<<<< HEAD
  
+=======
+
+  # res_sig <- ds_res%>%
+  #   as.data.frame()%>%
+  #   tibble::rownames_to_column(var='gene')%>%
+  #   filter(!stringr::str_detect(gene,'LOC'))%>%
+  #   filter(abs(log2FoldChange)>=4,padj<=0.01)
+>>>>>>> 9c7af9e9a880af852114c5a1c941d10bbbeb7760
     
   ggplot(data=ds_res, aes(x=log2FoldChange, y=-log10(padj),col=diffexpressed_padj)) + 
     geom_point() + 
     theme_classic() +
+<<<<<<< HEAD
     theme(axis.text=element_text(size=12), legend.text = element_text(size=13),legend.position="top",legend.justification='left')+ 
+=======
+    theme(axis.text=element_text(size=12), legend.text = element_text(size=13),legend.position="top",legend.justification='left')+
+    # geom_label(data=res_sig,aes(label=gene))+
+>>>>>>> 9c7af9e9a880af852114c5a1c941d10bbbeb7760
     scale_color_manual(values=c("#4285f4", "grey", "#ea4335"))+
     scale_x_continuous(breaks = seq(-5, 5, by = 1))+
     theme(legend.title=element_blank())+
@@ -207,7 +221,11 @@ volcanofunc(res,'Default (BH)')
 
 
 ```{r volcano_plots_BH}
+<<<<<<< HEAD
+volcanofunc(res_BH, 'BH') #BH is similar to the default one
+=======
 volcanofunc(res_BH, 'BH') #BH cis similar to the default one
+>>>>>>> 9c7af9e9a880af852114c5a1c941d10bbbeb7760
 ```
 
 
@@ -313,11 +331,16 @@ my_pca_plot_func = function(object, intgroup="condition",
     ylab(paste0(pcs[2],": ",round(percentVar[pcsToUse[2]] * 100),"% variance")) +
     theme_classic() +
     theme(axis.text=element_text(size=12), legend.text = element_text(size=13),text = element_text(size = 13) )+
+<<<<<<< HEAD
     # geom_hline(yintercept=0)+
     # geom_vline(xintercept=0)+
     
     scale_x_continuous(breaks = seq(-15, 15, by = 5))+
     scale_y_continuous(breaks = seq(-15, 15, by = 5))+
+=======
+    geom_hline(yintercept=0)+
+    geom_vline(xintercept=0)+
+>>>>>>> 9c7af9e9a880af852114c5a1c941d10bbbeb7760
     coord_fixed()
 }
 
@@ -428,7 +451,11 @@ ggplot(PC1_and_PC2, aes(x=PC1, y=PC2, col=type)) +
 
 ```
 
+<<<<<<< HEAD
 We observe that the previous graph is similar to the automatically generated plotPCA function. We can now focus on the heatmap. First we only keep the significant genes (adjusted p-value <= 5% and log2FoldChange >1 or <-1).
+=======
+We observe that the previous graph is similar to the automatically generated plotPCA function. We can now focus on the heatmap First we only keep the significant genes (adjusted p-value <= 5% and log2FoldChange >1 or <-1).
+>>>>>>> 9c7af9e9a880af852114c5a1c941d10bbbeb7760
 
 ```{r signifcant_genes}
 significant_genes<- res %>% as.data.frame() %>%
